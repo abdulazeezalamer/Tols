@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صندوق الأدوات</title>
+<style>
+:root{--bg:#f6f7f9;--c:#fff;--t:#1b1f24;--m:#667;--a:#0f766e;--b:#dde1e6}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--c:#1b2026;--t:#e8eaed;--m:#9aa;--a:#2dd4bf;--b:#2c333b}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--t)}
+header{text-align:center;padding:40px 16px 16px}
+h1{margin:0 0 6px;font-size:28px}
+header p{margin:0;color:var(--m)}
+.grid{max-width:900px;margin:20px auto;padding:0 16px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+a.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:18px;text-decoration:none;color:inherit;display:block;transition:.15s}
+a.card:hover{border-color:var(--a);transform:translateY(-2px)}
+.ic{font-size:30px}
+.card b{display:block;margin:8px 0 4px}
+.card span{font-size:13px;color:var(--m)}
+footer{text-align:center;color:var(--m);font-size:13px;padding-bottom:30px}
+</style>
+</head>
+<body>
+<header><h1>🧰 صندوق الأدوات</h1><p>كل شي يشتغل داخل المتصفح، ملفاتك ما تنرفع لأي سيرفر</p></header>
+<div class="grid" id="g"></div>
+<footer>اختار أداة من المربعات</footer>
+<script>
+const T=[
+['imgpdf','🖼️','صور ← PDF','دمج صور بملف PDF مع ترتيبها'],
+['w2p','📝','Word ← PDF','تحويل ملف docx إلى PDF'],
+['t2h','🌐','نص ← HTML','اكتب نص واستلم كود HTML'],
+['imgc','🗜️','ضغط الصورة','سلايدر يتحكم بالجودة والحجم'],
+['rs','📐','تغيير الأبعاد','أبعاد محددة مثل صور الهوية'],
+['cv','🔄','تحويل صيغ الصور','JPG / PNG / WebP'],
+['merge','📎','دمج PDF','دمج عدة ملفات بملف واحد'],
+['p2i','🏞️','PDF ← صور','كل صفحة تصير صورة'],
+['ocr','🔍','استخراج النص OCR','من الصور، يدعم العربي'],
+['qr','▦','مولّد QR','حوّل أي نص أو رابط لـ QR']
+];
+g.innerHTML=T.map(([i,e,n,d])=>`<a class="card" href="tool.html?t=${i}"><div class="ic">${e}</div><b>${n}</b><span>${d}</span></a>`).join('');
+</script>
+</body>
+</html>

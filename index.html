@@ -36,9 +36,10 @@ const T=[
 ['merge','📎','دمج PDF','دمج عدة ملفات بملف واحد'],
 ['p2i','🏞️','PDF ← صور','كل صفحة تصير صورة'],
 ['ocr','🔍','استخراج النص OCR','من الصور، يدعم العربي'],
-['qr','▦','مولّد QR','حوّل أي نص أو رابط لـ QR']
+['qr','▦','مولّد QR','حوّل أي نص أو رابط لـ QR'],
+['talab.html','📄','كتابة طلب','طلب رسمي جاهز، تنزله PDF أو صورة']
 ];
-g.innerHTML=T.map(([i,e,n,d])=>`<a class="card" href="tool.html?t=${i}"><div class="ic">${e}</div><b>${n}</b><span>${d}</span></a>`).join('');
+g.innerHTML=T.map(([i,e,n,d])=>`<a class="card" href="${i.endsWith('.html')?i:'tool.html?t='+i}"><div class="ic">${e}</div><b>${n}</b><span>${d}</span></a>`).join('');
 </script>
 </body>
 </html>

@@ -40,6 +40,14 @@ form{display:flex;flex-direction:column;gap:14px}
   body:not(.pv) #view,body.pv form{display:none}
   #view{position:static;max-height:none}
 }
+dialog{border:0;border-radius:16px;background:var(--c);color:var(--t);padding:20px;width:min(360px,calc(100vw - 32px));text-align:center}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 4px;font-size:19px}
+dialog .m{overflow-wrap:anywhere}
+dialog button{margin-top:10px;padding:14px}
+dialog .go{background:var(--a);color:var(--at);border-color:var(--a);font-weight:bold}
+#ims{display:flex;gap:8px;justify-content:center;overflow:auto;margin-top:12px}
+#ims img{height:200px;border:1px solid var(--b);-webkit-touch-callout:default}
 /* الورقة */
 #stage{position:fixed;top:0;right:0;width:0;height:0;overflow:hidden;visibility:hidden}
 .sheet{width:794px;height:1122px;padding:68px 76px;background:#fff;color:#000;direction:rtl;line-height:1.85;overflow:hidden}
@@ -99,6 +107,8 @@ form{display:flex;flex-direction:column;gap:14px}
 <div id="view" aria-label="معاينة الطلب"></div>
 </main>
 <div class="bar"><button type="button" class="go" id="bp">PDF</button><button type="button" id="bi">صورة</button><button type="button" id="bt">طباعة</button></div>
+<dialog id="dg" aria-labelledby="dt"><h2 id="dt">الملف جاهز ✓</h2><p class="m" id="dn"></p><div id="ims"></div>
+<button type="button" class="go" id="ds">مشاركة</button><button type="button" id="dd">تحميل</button><p class="m" id="dh" style="margin-top:10px"></p><button type="button" id="dc">إغلاق</button></dialog>
 <div id="stage"></div>
 <script>
 const id=x=>document.getElementById(x),F=id('fm').elements,stage=id('stage'),view=id('view'),KEY='talab-v1';
@@ -206,12 +216,34 @@ const fname=()=>(val('su')||'طلب').replace(/[\\\/:*?"<>|\n]+/g,' ').trim().sl
 let lib;
 const jspdfLoad=()=>lib||(lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=()=>{lib=null;s.remove();no()};document.head.append(s)}));
 const act=(b,f)=>b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent='لحظة...';
-  try{await document.fonts.ready;render();await f()}catch(e){alert('ما ضبط التنزيل، تأكد من النت وجرب مرة ثانية.')}
+  try{await document.fonts.ready;render();await f()}catch(e){alert('ما ضبط تجهيز الملف، تأكد من النت وجرب مرة ثانية.')}
   b.disabled=false;b.textContent=t};
+/* نافذة الملف الجاهز: المشاركة لازم تجي من ضغطة مباشرة، عشان كذا التجهيز أول ثم المشاركة */
+let files=[];const dg=id('dg');
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+const phone=ios||/Android/.test(navigator.userAgent);
+/* داخل تطبيق أو من أيقونة الشاشة الرئيسية بالآيفون، التنزيل العادي يفتح الملف بدون أزرار */
+const trapped=ios&&(navigator.standalone===true||!/Safari\//.test(navigator.userAgent));
+const canShare=()=>{try{return !!navigator.canShare&&navigator.canShare({files})}catch(e){return false}};
+const share=async()=>{try{await navigator.share({files})}catch(e){if(e.name!='AbortError')id('dh').textContent='ما فتحت المشاركة، جرب زر التحميل أو افتح الصفحة من سفاري أو كروم.'}};
+function ready(a){
+  files=a;const ok=canShare(),pic=a[0].type=='image/png';
+  id('dn').textContent=a.length>1?a.length+' صور':a[0].name;
+  id('ims').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));id('ims').textContent='';
+  if(pic)a.forEach(f=>{const i=new Image();i.alt='صورة الطلب';i.src=URL.createObjectURL(f);id('ims').append(i)});
+  id('ds').hidden=!ok;
+  id('dh').textContent=!ok&&phone?'المتصفح هذا ما يدعم المشاركة، افتح الصفحة من سفاري أو كروم.':ok&&trapped?'للحفظ: اضغط تحميل، ثم اختر «حفظ إلى الملفات».':ok&&ios?'إذا التحميل فتح الملف بدون أزرار، ارجع واضغط مشاركة ثم «حفظ إلى الملفات».':'';
+  dg.showModal();
+}
+id('ds').onclick=share;
+id('dd').onclick=async()=>{if(trapped&&canShare())return share();
+  for(let i=0;i<files.length;i++){dl(files[i],files[i].name);if(i<files.length-1)await new Promise(r=>setTimeout(r,400))}};
+id('dc').onclick=()=>dg.close();
+dg.onclick=e=>{if(e.target==dg)dg.close()};
 act(id('bp'),async()=>{await jspdfLoad();const d=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
   [...stage.children].forEach((s,i)=>{if(i)d.addPage('a4','p');d.addImage(draw(s,2.5).toDataURL('image/jpeg',.93),'JPEG',0,0,210,297)});
-  dl(d.output('blob'),fname()+'.pdf')});
-act(id('bi'),async()=>{const a=[...stage.children];for(let i=0;i<a.length;i++){dl(await blob(draw(a[i],2.5),'image/png'),fname()+(a.length>1?'-'+(i+1):'')+'.png');if(i<a.length-1)await new Promise(r=>setTimeout(r,400))}});
+  ready([new File([d.output('blob')],fname()+'.pdf',{type:'application/pdf'})])});
+act(id('bi'),async()=>{const a=[...stage.children],o=[];for(let i=0;i<a.length;i++)o.push(new File([await blob(draw(a[i],2.5),'image/png')],fname()+(a.length>1?'-'+(i+1):'')+'.png',{type:'image/png'}));ready(o)});
 id('bt').onclick=()=>{render();print()};
 
 const tab=p=>{document.body.classList.toggle('pv',p);id('tp').setAttribute('aria-pressed',p);id('tw').setAttribute('aria-pressed',!p);show();scrollTo(0,0)};

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>كتابة طلب</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&family=Amiri:wght@400;700&family=Cairo:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;700&family=Markazi+Text:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&family=Scheherazade+New:wght@400;700&family=Vazirmatn:wght@400;700&display=swap">
 <style>
 :root{--bg:#f6f7f9;--c:#fff;--t:#1b1f24;--m:#667;--a:#0f766e;--at:#fff;--b:#dde1e6}
 @media(prefers-color-scheme:dark){:root{--bg:#111418;--c:#1b2026;--t:#e8eaed;--m:#9aa;--a:#2dd4bf;--at:#06231f;--b:#2c333b}}
@@ -50,10 +50,11 @@ form{display:flex;flex-direction:column;gap:14px}
 .sheet .to{font-size:1.1em;margin-bottom:.7em}
 .sheet .gr{margin-bottom:.5em}
 .sheet .su{margin-bottom:.9em}
+.sheet .u{text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.36em;text-decoration-skip-ink:none;-webkit-text-decoration-skip:none}
 .sheet .bd{text-align:justify;margin-bottom:.25em}
 .sheet .cut{text-align-last:justify}
 .sheet .cl{margin-top:1.3em}
-.sheet .tail{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-top:2.2em}
+.sheet .tail{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-top:4.4em}
 .sheet .at{flex:1;min-width:0;font-size:.9em}
 .sheet .who{text-align:center;min-width:220px;max-width:330px}
 @page{size:A4;margin:0}
@@ -89,7 +90,7 @@ form{display:flex;flex-direction:column;gap:14px}
     <label class="f">العنوان (اختياري)<input name="ad"></label>
   </div>
   <div class="two">
-    <label class="f">الخط<select name="fo"><option value="Noto Naskh Arabic">نسخ</option><option value="Amiri">أميري</option><option value="Cairo">القاهرة</option></select></label>
+    <label class="f">الخط<select name="ft"></select></label>
     <label class="f">حجم الخط<select name="sz"><option value="">تلقائي</option><option>14</option><option>16</option><option>18</option></select></label>
   </div>
   <p class="m">اللي تكتبه ينحفظ على جهازك بس، وما ينرفع لأي سيرفر.</p>
@@ -106,6 +107,23 @@ const el=(cls,txt,tag='p')=>{const e=document.createElement(tag);e.className=cls
 const val=n=>F[n].value.trim();
 const fields=[...F].filter(e=>e.name);
 
+/* الخطوط: [الاسم، العنوان، التكبير، البديل إذا ما كان بالجهاز] */
+const FONTS=[
+['Times New Roman','تايمز نيو رومان',1.05,'Scheherazade New'],['Arial','أريال',1,'Noto Sans Arabic'],['Simplified Arabic','Simplified Arabic',1.05,'Scheherazade New'],
+['Traditional Arabic','Traditional Arabic',1.2,'Scheherazade New'],['Sakkal Majalla','Sakkal Majalla',1.2,'Markazi Text'],['Tahoma','تاهوما',.92,'Vazirmatn'],
+['Scheherazade New','شهرزاد',1.25],['Noto Naskh Arabic','نسخ',1],['Amiri','أميري',1.12],['Markazi Text','مركزي',1.2],['Noto Sans Arabic','نوتو سانس',.92],
+['Vazirmatn','وزير',.92],['Almarai','المراعي',.92],['IBM Plex Sans Arabic','بلكس',.95],['Cairo','القاهرة',.92]];
+const missing=new Set();
+[['من جهازك',1],['من النت، تطلع على أي جهاز',0]].forEach(([t,l])=>{const g=document.createElement('optgroup');g.label=t;FONTS.filter(f=>!!f[3]==!!l).forEach(f=>g.append(new Option(f[1],f[0])));F.ft.append(g)});
+const font=()=>{const f=FONTS.find(f=>f[0]==F.ft.value)||FONTS[0];return missing.has(f[0])?FONTS.find(g=>g[0]==f[3]):f};
+/* الخط الموجود بالجهاز ما يتغير عرضه لو تغيّر الخط اللي بعده */
+const detect=async()=>{const T='السيد المدير المحترم صضطظ',a='"Markazi Text"',b='"Cairo"',x=document.createElement('canvas').getContext('2d');
+  const l=await Promise.all([a,b].map(f=>document.fonts.load('100px '+f,T)));if(l.some(q=>!q.length))return;
+  const w=f=>{x.font='100px '+f;return x.measureText(T).width};
+  FONTS.filter(f=>f[3]).forEach(f=>{const q='"'+f[0]+'",';if(Math.abs(w(q+a)-w(q+b))>.5){missing.add(f[0]);
+    [...F.ft.querySelectorAll('option')].find(o=>o.value==f[0]).textContent=f[1]+' (مو بجهازك، يطلع '+FONTS.find(g=>g[0]==f[3])[1]+')'}});
+  render()};
+
 /* الحفظ على الجهاز */
 const save=()=>{try{const o={};fields.forEach(e=>{if(e.name!='dt')o[e.name]=e.type=='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
 const restore=()=>{try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(e=>{if(e.name in o){if(e.type=='checkbox')e.checked=o[e.name];else e.value=o[e.name]}})}catch(e){}};
@@ -116,7 +134,7 @@ function blocks(){
   if(F.bas.checked)a.push(el('c b bas','بسم الله الرحمن الرحيم'));
   if(val('to'))a.push(el('c b to',val('to')));
   if(val('gr'))a.push(el('gr b',val('gr')));
-  if(val('su'))a.push(el('c b su','م/ '+val('su').replace(/^م\s*\/\s*/,'')));
+  if(val('su')){const p=el('c b su','م/ ');p.append(el('u',val('su').replace(/^م\s*\/\s*/,''),'span'));a.push(p)}
   if(val('bd'))val('bd').split('\n').forEach(t=>a.push(el('bd',t.trim()||'\u00a0')));
   const end=el('',null,'div');
   if(val('cl'))end.append(el('c b cl',val('cl')));
@@ -132,7 +150,7 @@ function blocks(){
 }
 function build(pt){
   stage.textContent='';let s;
-  const page=()=>{s=el('sheet',null,'div');s.style.fontSize=pt*96/72+'px';s.style.fontFamily='"'+F.fo.value+'",Tahoma,Arial,sans-serif';stage.append(s)};
+  const page=()=>{s=el('sheet',null,'div');const f=font();s.style.fontSize=pt*96/72*f[2]+'px';s.style.fontFamily='"'+f[0]+'",Tahoma,Arial,sans-serif';stage.append(s)};
   const over=e=>e.getBoundingClientRect().bottom>s.getBoundingClientRect().bottom-68;
   page();
   for(let b of blocks()){
@@ -178,6 +196,8 @@ function draw(s,k){
     const g=getComputedStyle(n.parentNode);x.font=g.fontWeight+' '+g.fontSize+' '+g.fontFamily;
     for(const m of n.data.matchAll(/[\p{L}\p{M}\p{N}\u200c\u200d]+(?:[.\/:,@_-][\p{L}\p{M}\p{N}]+)*|[^\s\p{L}\p{M}\p{N}]/gu))put(n,m.index,m.index+m[0].length);
   }
+  s.querySelectorAll('.u').forEach(u=>{const g=getComputedStyle(u),e=parseFloat(g.fontSize);x.font=g.fontWeight+' '+g.fontSize+' '+g.fontFamily;const up=x.measureText('ا').fontBoundingBoxAscent;
+    [...u.getClientRects()].forEach(q=>x.fillRect(q.left-o.left,q.top-o.top+up+e*.36,q.width,e*.07))});
   return c;
 }
 const blob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
@@ -201,7 +221,7 @@ id('fm').oninput=()=>{save();render()};
 id('clr').onclick=()=>{if(!confirm('تمسح كل اللي كتبته؟'))return;id('fm').reset();F.dt.value=today();try{localStorage.removeItem(KEY)}catch(e){}render()};
 addEventListener('resize',show);
 restore();F.dt.value=today();render();
-document.fonts.ready.then(render);document.fonts.addEventListener('loadingdone',render);
+document.fonts.ready.then(render);detect().catch(()=>{});document.fonts.addEventListener('loadingdone',render);
 </script>
 </body>
 </html>
